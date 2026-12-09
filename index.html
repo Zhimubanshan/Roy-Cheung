@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黑胶唱片</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #eee;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 30px;
+  }
+  /* 模糊背景层：固定不动，胶片后的背景也用这张图片 */
+  .bg {
+    position: absolute;
+    inset: -20px;
+    background: url("cover.png") center center / cover no-repeat;
+    background-attachment: local;
+    filter: blur(18px) brightness(.6);
+    z-index: 0;
+    pointer-events: none;
+  }
+  body > *:not(.bg) { position: relative; z-index: 1; }
+  .title {
+    margin-bottom: 34px;
+    letter-spacing: 4px;
+    font-size: 18px;
+    color: #eee;
+    text-shadow: 0 1px 4px #000;
+  }
+  /* 唱片主体 */
+  .record-wrap {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    cursor: pointer;
+  }
+  .record {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    /* 外围保持黑胶胶片纹路 */
+    background: repeating-radial-gradient(circle at center,
+      #1a1a1a 0px, #1a1a1a 2px, #0a0a0a 3px, #0a0a0a 5px);
+    box-shadow: 0 20px 50px rgba(0,0,0,.7), inset 0 0 40px rgba(0,0,0,.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    animation: spin 6s linear infinite;
+    animation-play-state: paused;
+  }
+  .record.playing { animation-play-state: running; }
+  /* 唱片反光 */
+  .record::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg,
+      rgba(255,255,255,.12) 0deg, transparent 60deg,
+      rgba(255,255,255,.12) 120deg, transparent 180deg,
+      rgba(255,255,255,.12) 240deg, transparent 300deg);
+    z-index: 3;
+  }
+  /* 中间灰色标签部分，图片放在这里 */
+  .label {
+    width: 48%;
+    height: 48%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #9a9a9a; /* 灰色底 */
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 0 0 6px #111;
+  }
+  .label img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* 中心轴孔 */
+  .hole {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 16px; height: 16px;
+    background: #111;
+    border: 3px solid #eee;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+  }
+  /* 唱针（装饰） */
+  .tonearm {
+    position: absolute;
+    top: -10px;
+    right: -20px;
+    width: 120px;
+    height: 8px;
+    background: linear-gradient(90deg, #999, #666);
+    border-radius: 4px;
+    transform-origin: right center;
+    transform: rotate(28deg);
+    transition: transform .5s ease;
+  }
+  .tonearm::before {
+    content: "";
+    position: absolute;
+    right: -6px; top: -6px;
+    width: 22px; height: 22px;
+    background: #555;
+    border-radius: 50%;
+  }
+  /* 针尖处的像素风乌鸦 */
+  .crow {
+    position: absolute;
+    left: -18px;
+    bottom: -34px;
+    width: 46px;
+    height: 46px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,.6));
+  }
+  .record-wrap.playing .tonearm { transform: rotate(12deg); }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  /* 底部控件 */
+  .controls {
+    margin-top: 36px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .play-btn {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: #eee;
+    color: #111;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  }
+  audio { width: 220px; }
+  .tip { margin-top: 18px; font-size: 13px; color: #ccc; text-shadow: 0 1px 3px #000; }
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="title">♪ 富士山下--Roy Cheung ♪</div>
+
+  <div class="record-wrap" id="wrap">
+    <div class="record" id="record">
+      <div class="label">
+        <img src="cover.png" alt="封面">
+      </div>
+      <div class="hole"></div>
+    </div>
+    <div class="tonearm">
+      <svg class="crow" viewBox="0 0 16 16" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+        <!-- 尾羽 -->
+        <rect x="12" y="8" width="3" height="1" fill="#151515"/>
+        <rect x="13" y="9" width="2" height="1" fill="#151515"/>
+        <!-- 身体 -->
+        <rect x="4" y="6" width="8" height="5" fill="#1c1c1c"/>
+        <rect x="5" y="5" width="6" height="1" fill="#1c1c1c"/>
+        <!-- 翅膀 -->
+        <rect x="6" y="7" width="5" height="3" fill="#2e2e2e"/>
+        <rect x="6" y="10" width="4" height="1" fill="#2e2e2e"/>
+        <!-- 头 -->
+        <rect x="6" y="2" width="4" height="3" fill="#1c1c1c"/>
+        <!-- 嘴（橙） -->
+        <rect x="3" y="3" width="3" height="1" fill="#d9822b"/>
+        <rect x="3" y="4" width="1" height="1" fill="#d9822b"/>
+        <!-- 眼 -->
+        <rect x="7" y="3" width="1" height="1" fill="#eee"/>
+        <rect x="8" y="3" width="1" height="1" fill="#111"/>
+        <!-- 腿 -->
+        <rect x="6" y="11" width="1" height="2" fill="#555"/>
+        <rect x="9" y="11" width="1" height="2" fill="#555"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="play-btn" id="playBtn">▶</button>
+    <audio id="audio" src="audio.mp3" controls></audio>
+  </div>
+  <div class="tip">点击唱片或按钮播放 / 暂停</div>
+
+<script>
+  const audio = document.getElementById('audio');
+  const record = document.getElementById('record');
+  const wrap = document.getElementById('wrap');
+  const playBtn = document.getElementById('playBtn');
+
+  function toggle() {
+    if (audio.paused) { audio.play(); } else { audio.pause(); }
+  }
+  function sync() {
+    const playing = !audio.paused;
+    record.classList.toggle('playing', playing);
+    wrap.classList.toggle('playing', playing);
+    playBtn.textContent = playing ? '⏸' : '▶';
+  }
+  playBtn.addEventListener('click', toggle);
+  wrap.addEventListener('click', toggle);
+  audio.addEventListener('play', sync);
+  audio.addEventListener('pause', sync);
+</script>
+</body>
+</html>
+
